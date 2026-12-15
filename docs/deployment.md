@@ -79,3 +79,11 @@ from the Avaruus viewer release alongside the catalogue. Copy the two files in
 `web/ruisdap-static/` into the route root. Static overview images fit the
 dataset page width and link to the original PNG at full resolution. Check the
 rendered inventory and product tabs in a browser after deployment.
+
+For CARES BEATA, publish the `beata_web` export from isr_analysis under the
+dated data directory at `web-native-v1/`. Use `beata.html?date=YYYY-MM-DD&product=ion`
+and `product=plasma` in the corresponding catalogue entries. Publish beata.html
+and beata.js alongside the shared scientific-plot modules, corresponding
+Rustplotlib-enabled WASM bundle, and vendor assets from the Avaruus release.
+The CARES calibration candidate uses the fitted ion-line parameters and
+Bohm–Gross/finite-Debye comparison. It does not update the fitted densities.

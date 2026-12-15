@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>BEATA · Radar measurements</title>
+<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="light.css">
+<script type="module" src="embedded.js"></script>
+<style>
+#beata-plots{display:grid;gap:12px}
+#beata-plots .ion-raster{height:270px}
+#beata-calibration{margin-top:18px}
+#beata-result{white-space:pre-wrap}
+.dataset-embedded main{padding-inline:0}
+</style>
+</head>
+<body>
+<main>
+<div class="controls" id="plasma-controls" hidden>
+<label>Slant range <select id="plasma-gate"></select></label>
+</div>
+<div class="controls" id="ion-controls" hidden>
+<button id="beata-low" type="button">50–150 km</button>
+<button id="beata-full" type="button">Full altitude range</button>
+<span>Below 150 km all finite fits are shown. Below 80 km only density is fitted.</span>
+</div>
+<p id="beata-status" role="status">Loading measurements…</p>
+<div id="beata-plots" class="parameter-stack"></div>
+<section id="beata-calibration" hidden>
+<h2>Plasma-line calibration</h2>
+<p>Click a spectral feature to compare its plasma-line density with the ion-line fit at the same time and range.</p>
+<p id="beata-result" role="status">Nominal ion-line magic constant 0.70. No plasma-line correction applied.</p>
+<p><a href="http://avaruus.uit.no/guisdap/plasma.html" target="_blank" rel="noopener">Open the original BEATA calibration workflow (2 November 2022)</a></p>
+</section>
+</main>
+<script type="module" src="beata.js?v=4"></script>
+</body>
+</html>

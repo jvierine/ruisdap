@@ -73,3 +73,9 @@ and use `scripts/apache-ruisdap-static.conf` to serve approved products
 from `/mnt/shovel/ruisdap/`. Catalogue entries can link ion-line and
 plasma-line products directly to their overview PNGs. The computation
 services and native archive stay on the UiT hosts.
+
+For juha.no, copy the shared base stylesheet and the matching light stylesheet
+from the Avaruus viewer release alongside the catalogue. Copy the two files in
+`web/ruisdap-static/` into the route root. Static overview images fit the
+dataset page width and link to the original PNG at full resolution. Check the
+rendered inventory and product tabs in a browser after deployment.

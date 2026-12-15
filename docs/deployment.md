@@ -66,3 +66,10 @@ product URL is configured independently in `ion-config.json`. Copy the JSON
 products and this configuration to the thin host along with the same WASM assets.
 No raw input, experiment-definition MAT file, HDF5 reader, or backend is required
 by the browser. Internal ion-fit HDF5 products remain on the compute/data host.
+
+The juha.no static viewer uses `/ruisdap/`, with the same catalogue and
+dataset pages. Deploy the static catalogue under `catalog/catalog.json`
+and use `scripts/apache-ruisdap-static.conf` to serve approved products
+from `/mnt/shovel/ruisdap/`. Catalogue entries can link ion-line and
+plasma-line products directly to their overview PNGs. The computation
+services and native archive stay on the UiT hosts.

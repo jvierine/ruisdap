@@ -81,9 +81,15 @@ dataset page width and link to the original PNG at full resolution. Check the
 rendered inventory and product tabs in a browser after deployment.
 
 For CARES BEATA, publish the `beata_web` export from isr_analysis under the
-dated data directory at `web-native-v1/`. Use `beata.html?date=YYYY-MM-DD&product=ion`
+dated data directory at `web-native-v2/`. Use `beata.html?date=YYYY-MM-DD&product=ion`
 and `product=plasma` in the corresponding catalogue entries. Publish beata.html
 and beata.js alongside the shared scientific-plot modules, corresponding
 Rustplotlib-enabled WASM bundle, and vendor assets from the Avaruus release.
 The CARES calibration candidate uses the fitted ion-line parameters and
 Bohm–Gross/finite-Debye comparison. It does not update the fitted densities.
+
+Overlay the thin viewer's scientific-plots.js and vendor/rustplotlib/navigation.js
+after copying the shared assets. These versions provide fixed colour domains
+and the CARES box-zoom gesture. The BEATA exporter supplies the same Storm and
+diverging palettes as the Rustplotlib replay, and the receiver diagnostics
+share the ion-line time viewport.

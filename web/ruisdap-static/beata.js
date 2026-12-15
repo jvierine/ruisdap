@@ -1,5 +1,5 @@
 import init from './pkg/guisdap_web.js';
-import {fieldPanel, renderField, edges, setViewportBounds} from './scientific-plots.js';
+import {fieldPanel, renderField, curve, edges, setViewportBounds} from './scientific-plots.js?v=20261215-3';
 
 const byId = id => document.getElementById(id);
 const query = new URLSearchParams(location.search);
@@ -15,26 +15,59 @@ async function get(url) {
 
 try {
   if (!['2026-12-03', '2026-12-04'].includes(date)) throw Error('No CARES data for this date');
-  const data = `data/cares/${date}/web-native-v1/`;
+  const data = `data/cares/${date}/web-native-v2/`;
   const [index] = await Promise.all([get(data + 'index.json').then(r => r.json()), init()]);
   const binary = async name => new Float32Array(await (await get(data + name)).arrayBuffer());
   const start = Date.parse(date + 'T00:00:00Z') / 1000;
   const xEdges = Float32Array.from({length: index.minutes + 1}, (_, i) => i * 60);
-  const common = {dataOriginX: start, timeGroup: 'beata', timeBounds: [start, start + 86400]};
+  const plots = [];
+  const timeAt = fraction => fraction >= 1 ? '24:00' :
+    new Date((start + fraction * 86400) * 1000).toISOString().slice(11, 16);
+  let updateDiagnostics = () => {};
+  const updateWindow = plot => {
+    const bounds = plot.viewport.bounds();
+    byId('time-window').textContent = `${timeAt(bounds[0])}–${timeAt(bounds[2])} UTC`;
+    updateDiagnostics(bounds);
+  };
+  const common = {dataOriginX: start, timeGroup: 'beata', timeBounds: [start, start + 86400],
+    dragZoom: true, onView: updateWindow};
+  const redraw = () => {
+    for (const plot of plots) plot.redraw();
+    if (plots.length) updateWindow(plots[0]);
+  };
+  byId('time-controls').hidden = false;
+  byId('zoom-help').hidden = false;
+  const timeZoom = factor => {
+    if (!plots.length) return;
+    const [left,,right] = plots[0].viewport.bounds();
+    const center = (left + right) / 2;
+    const halfWidth = Math.max(5 / 1440, Math.min(1, (right - left) * factor)) / 2;
+    for (const plot of plots) {
+      const [,bottom,,top] = plot.viewport.bounds();
+      setViewportBounds(plot.viewport, [center - halfWidth, bottom, center + halfWidth, top]);
+    }
+    redraw();
+  };
+  byId('time-in').onclick = () => timeZoom(0.5);
+  byId('time-out').onclick = () => timeZoom(2);
+  byId('view-reset').onclick = () => {
+    for (const plot of plots) plot.viewport.reset();
+    redraw();
+  };
   const ion = [
-    ['ne', 'log₁₀ Nₑ (m⁻³)', [8, 12]],
-    ['te', 'Tₑ (K)', [0, 5000]],
-    ['ti', 'Tᵢ (K)', [0, 3500]],
-    ['vi', 'LOS velocity (m s⁻¹)', [-1000, 1000]]
+    ['ne', 'log₁₀ Nₑ (m⁻³)', [8, 12], [6, 13]],
+    ['te', 'Tₑ (K)', [0, 5000], [0, 12000]],
+    ['ti', 'Tᵢ (K)', [0, 3500], [0, 6000]],
+    ['vi', 'LOS velocity (m s⁻¹)', [-1000, 1000], [-2500, 2500]]
   ];
   const times = Array.from({length: index.minutes}, (_, i) => i * 60 + 30);
   if (product === 'ion') {
     const arrays = await Promise.all(ion.map(([file]) => binary(file + '.f32')));
-    const plots = [];
-    for (const [i, [file, title, limits]] of ion.entries()) {
+    for (const [i, [file, title, limits, colorDomain]] of ion.entries()) {
       const id = 'beata-' + file;
-      const options = {...common, limits, ylabel: 'Altitude / km', sharedTime: true,
-        sharedTimeLast: i === ion.length - 1, colormap: file === 'vi' ? 'seismic' : 'eiscat'};
+      const options = {...common, rangeGroup: 'beata-ion-altitude', limits, colorDomain, ylabel: 'Altitude / km', sharedTime: true,
+        sharedTimeLast: i === ion.length - 1, colormap: file === 'vi' ? 'diverging' : 'storm',
+        rgb:Float32Array.from(index.palettes[file === 'vi' ? 'diverging' : 'storm'], value => value / 255)};
       fieldPanel('beata-plots', id, title, times, index.altitude_km, arrays[i], {
         ...options, timeBounds: common.timeBounds, rangeBounds: [50, index.altitude_edges_km.at(-1)]
       });
@@ -51,9 +84,36 @@ try {
         setViewportBounds(plot.viewport, [old[0], 0, old[2], Math.min(1, (top - 50) / height)]);
         plot.redraw();
       }
+      redraw();
     };
     byId('beata-low').onclick = () => zoom(150.5);
     byId('beata-full').onclick = () => zoom(index.altitude_edges_km.at(-1));
+    if (index.diagnostics) {
+      const data = await binary(index.diagnostics);
+      const channels = [
+        ['tsys', 'Tsys / K', [0, 1000], '#007c91'],
+        ['az', 'Azimuth / °', [0, 360], '#275c8d'],
+        ['el', 'Elevation / °', [0, 100], '#a34a29']
+      ].map(([key,label,limits,color], row) => ({
+        key,label,limits,color,xy:times.flatMap((seconds,i) =>
+          [start + seconds, Number.isFinite(data[row * index.minutes + i]) ?
+            data[row * index.minutes + i] : null])
+      }));
+      byId('beata-diagnostics').hidden = false;
+      updateDiagnostics = ([left,,right]) => {
+        const time = [start + left * 86400, start + right * 86400];
+        for (const [i, channel] of channels.entries()) {
+          curve('beata-' + channel.key, {height: i === 2 ? 138 : 103,
+            margins: [160,8,180,i === 2 ? 48 : 12],
+            bounds: [...common.timeBounds, ...channel.limits],
+            viewBounds: [...time, ...channel.limits],
+            xformat: i === 2 ? 'utc' : 'none', ylabel: channel.label,
+            series: [{xy:channel.xy,color:channel.color}]
+          });
+        }
+      };
+    }
+    redraw();
   } else {
     const gate = byId('plasma-gate');
     byId('plasma-controls').hidden = false;
@@ -122,13 +182,14 @@ try {
       if (generation !== request) return;
       const title = `Plasma spectrum · ${spectrum.range_km.toFixed(0)} km`;
       const options = {...common, ylabel: 'Frequency offset / MHz', colorbarTitle: 'Relative power (dB)',
-        limits: [-6, 12], colormap: 'plasma', pick: (t, f) => selection(t, f, spectrum)};
+        limits: [-6, 12], colorDomain: [-20, 30], colormap: 'plasma', pick: (t, f) => selection(t, f, spectrum)};
       fieldPanel('beata-plots', 'beata-spectrum', title, times, index.frequency_mhz, values, options);
       const yEdges = edges(index.frequency_mhz);
-      renderField('beata-spectrum', values, index.minutes, index.frequency_mhz.length, {
+      plots[0] = renderField('beata-spectrum', values, index.minutes, index.frequency_mhz.length, {
         ...options, title, defaultLimits: options.limits, x_edges: xEdges, y_edges: yEdges,
         bounds: [...common.timeBounds, yEdges[0], yEdges.at(-1)]
       });
+      redraw();
     };
     gate.value = '2';
     gate.addEventListener('change', () => showGate().catch(error => {status.textContent = error.message;}));

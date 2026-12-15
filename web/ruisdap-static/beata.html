@@ -25,8 +25,21 @@
 <button id="beata-full" type="button">Full altitude range</button>
 <span>Below 150 km all finite fits are shown. Below 80 km only density is fitted.</span>
 </div>
+<div class="controls" id="time-controls" hidden>
+<button id="time-in" type="button">Zoom time in</button>
+<button id="time-out" type="button">Zoom time out</button>
+<button id="view-reset" type="button">Reset view</button>
+<span id="time-window"></span>
+</div>
+<p class="caption" id="zoom-help" hidden>Drag a box to zoom. Shift-drag to pan. A short click selects a spectral feature.</p>
 <p id="beata-status" role="status">Loading measurements…</p>
 <div id="beata-plots" class="parameter-stack"></div>
+<section id="beata-diagnostics" hidden>
+<h2>Radar diagnostics</h2>
+<div id="beata-tsys"></div>
+<div id="beata-az"></div>
+<div id="beata-el"></div>
+</section>
 <section id="beata-calibration" hidden>
 <h2>Plasma-line calibration</h2>
 <p>Click a spectral feature to compare its plasma-line density with the ion-line fit at the same time and range.</p>
@@ -34,6 +47,6 @@
 <p><a href="http://avaruus.uit.no/guisdap/plasma.html" target="_blank" rel="noopener">Open the original BEATA calibration workflow (2 November 2022)</a></p>
 </section>
 </main>
-<script type="module" src="beata.js?v=4"></script>
+<script type="module" src="beata.js?v=6"></script>
 </body>
 </html>

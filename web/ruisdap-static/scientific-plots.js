@@ -120,7 +120,12 @@ function syncTime(source){
  for(const target of charts.values()){
   if(target===source||(target.spec.timeGroup||target.box.closest('.parameter-stack'))!==group)continue;
   const v=target.viewport.bounds(),a=target.spec.bounds,span=a[1]-a[0];
-  setViewportBounds(target.viewport,[(b[0]-a[0])/span,v[1],(b[1]-a[0])/span,v[3]]);target.redraw();
+  const sameRange=source.spec.rangeGroup && source.spec.rangeGroup===target.spec.rangeGroup;
+  const height=a[3]-a[2];
+  setViewportBounds(target.viewport,[(b[0]-a[0])/span,
+   sameRange?(b[2]-a[2])/height:v[1],(b[1]-a[0])/span,
+   sameRange?(b[3]-a[2])/height:v[3]]);
+  target.redraw();
  }
 }
 function visibleBounds(p){const a=p.spec.bounds,b=p.viewport.bounds();return [a[0]+(a[1]-a[0])*b[0],a[0]+(a[1]-a[0])*b[2],a[2]+(a[3]-a[2])*b[1],a[2]+(a[3]-a[2])*b[3]];}

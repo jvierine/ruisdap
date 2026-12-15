@@ -1,5 +1,5 @@
 import init from './pkg/guisdap_web.js';
-import {fieldPanel, renderField, curve, edges, setViewportBounds} from './scientific-plots.js?v=20261215-3';
+import {fieldPanel, renderField, curve, edges, setViewportBounds} from './scientific-plots.js?v=20261215-4';
 
 const byId = id => document.getElementById(id);
 const query = new URLSearchParams(location.search);
@@ -192,12 +192,12 @@ try {
       redraw();
     };
     gate.value = '2';
-    gate.addEventListener('change', () => showGate().catch(error => {status.textContent = error.message;}));
+    gate.addEventListener('change', () => showGate().catch(error => {status.textContent = error.message || String(error);}));
     await showGate();
   }
   status.textContent = '';
   parent.postMessage({type: 'ruisdap-ready'}, location.origin);
 } catch (error) {
-  status.textContent = error.message;
-  parent.postMessage({type: 'ruisdap-error', message: error.message}, location.origin);
+  status.textContent = error.message || String(error);
+  parent.postMessage({type: 'ruisdap-error', message: error.message || String(error)}, location.origin);
 }

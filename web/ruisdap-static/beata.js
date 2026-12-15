@@ -1,5 +1,5 @@
 import init from './pkg/guisdap_web.js';
-import {fieldPanel, renderField, curve, edges, setViewportBounds} from './scientific-plots.js?v=20261215-4';
+import {fieldPanel, renderField, curve, edges, setViewportBounds} from './scientific-plots.js?v=20261215-5';
 
 const byId = id => document.getElementById(id);
 const query = new URLSearchParams(location.search);
@@ -24,6 +24,7 @@ try {
   const timeAt = fraction => fraction >= 1 ? '24:00' :
     new Date((start + fraction * 86400) * 1000).toISOString().slice(11, 16);
   let updateDiagnostics = () => {};
+  const diagnosticRanges = new Map();
   const updateWindow = plot => {
     const bounds = plot.viewport.bounds();
     byId('time-window').textContent = `${timeAt(bounds[0])}–${timeAt(bounds[2])} UTC`;
@@ -51,6 +52,7 @@ try {
   byId('time-in').onclick = () => timeZoom(0.5);
   byId('time-out').onclick = () => timeZoom(2);
   byId('view-reset').onclick = () => {
+    diagnosticRanges.clear();
     for (const plot of plots) plot.viewport.reset();
     redraw();
   };
@@ -106,7 +108,18 @@ try {
           curve('beata-' + channel.key, {height: i === 2 ? 138 : 103,
             margins: [160,8,180,i === 2 ? 48 : 12],
             bounds: [...common.timeBounds, ...channel.limits],
-            viewBounds: [...time, ...channel.limits],
+            viewBounds: [...time, ...(diagnosticRanges.get(channel.key) || channel.limits)],
+            dragZoom: true,
+            onView: ([left, right], range) => {
+              diagnosticRanges.set(channel.key, range);
+              for (const plot of plots) {
+                const [, bottom,, top] = plot.viewport.bounds();
+                setViewportBounds(plot.viewport, [
+                  (left - start) / 86400, bottom, (right - start) / 86400, top
+                ]);
+              }
+              redraw();
+            },
             xformat: i === 2 ? 'utc' : 'none', ylabel: channel.label,
             series: [{xy:channel.xy,color:channel.color}]
           });
